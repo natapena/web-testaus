@@ -46,20 +46,49 @@ const list = /** @type {HTMLUListElement} */ (
 const emptyState = /** @type {HTMLElement} */ (
   document.getElementById('empty-state')
 );
+const filterButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (
+  document.querySelectorAll('.filter-btn') //haetaan kaikki suodatusnapit DOM talteen
+);
 
 // State
 let tasks = loadTasks();
+let activePriority = 'all'; //pitää kirjaa aktiivisesta suodattimesta
 
+//päivittää suodatusnappien visuaalisen aktiivisuustilan ja saavutettavuustiedon
+function updateFilterButtons() {
+  //käy läpi jokaisen suodatusnapin
+  filterButtons.forEach((btn) => {
+    //tarkistaa vastaako napin data prirority nykyistä aktiivista suodatinta
+    const isActive = btn.dataset.priority === activePriority;
+    //lisää tai poistaa active luokan sen mukaan onko nappi valittuna
+    btn.classList.toggle('active', isActive);
+    //kertoo lukijalle ja selaimelle onko painike painettuna
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+}
 // Render
 function render() {
   list.innerHTML = '';
-  if (!tasks.length) {
+
+  updateFilterButtons();
+
+  const filteredTasks =
+    activePriority === 'all'
+      ? tasks
+      : tasks.filter((t) => t.priority === activePriority);
+
+  if (!filteredTasks.length) {
     emptyState.style.display = 'block';
+
+    emptyState.textContent =
+      activePriority === 'all'
+        ? 'No tasks yet. Add your first task above.'
+        : `No ${activePriority} priority tasks found.`;
     return;
   }
   emptyState.style.display = 'none';
 
-  sortTasks(tasks).forEach((t) => {
+  sortTasks(filteredTasks).forEach((t) => {
     const li = document.createElement('li');
     li.className = 'task' + (t.completed ? ' done' : '');
     li.dataset.id = t.id;
@@ -165,6 +194,18 @@ list.addEventListener('click', (e) => {
     saveTasks(tasks);
     render();
   }
+});
+//suodatusnappien klikkausten käsittely
+filterButtons.forEach((btn) => {
+  // kuunnellaan suodatusnappien klikkausta
+  btn.addEventListener('click', () => {
+    //luetaan napin data priority arvosta valittu suodatin oletuksena on all
+    const selected = btn.dataset.priority || 'all';
+    //tallennetaan valittu prioriteetti aktiiviseksi suodattimeksi
+    activePriority = selected;
+    //piirretään tasklista uudelleen uuden suodattimen mukaiseksi
+    render();
+  });
 });
 
 // Initial paint

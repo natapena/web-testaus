@@ -105,4 +105,58 @@ describe('Todo sovelluksen e2e testit', () => {
     cy.get('#task-list').should('not.contain', 'Poistettava tehtävä');
     cy.get('#empty-state').should('be.visible');
   });
+
+  it('suodattaa tehtävät prioriteetin mukaan ja palauttaa kaikki all napilla', () => {
+    //luodaan kolme eri prioriteetti tehtävää
+    cy.get('#topic').type('Siivoa vessa');
+    cy.get('#priority').select('low');
+    cy.get('#save-btn').click();
+
+    cy.get('#topic').type('Tee Heikin tehtävät');
+    cy.get('#priority').select('medium');
+    cy.get('#save-btn').click();
+
+    cy.get('#topic').type('Tee kurssivalinnat');
+    cy.get('#priority').select('high');
+    cy.get('#save-btn').click();
+
+    //suodatus high
+    cy.get('.filter-btn[data-priority="high"]').click();
+    cy.get('#task-list')
+      .should('contain', 'Tee kurssivalinnat')
+      .and('not.contain', 'Siivoa vessa')
+      .and('not.contain', 'Tee Heikin tehtävät');
+
+    //suodatus low
+    cy.get('.filter-btn[data-priority="low"]').click();
+    cy.get('#task-list')
+      .should('contain', 'Siivoa vessa')
+      .and('not.contain', 'Tee kurssivalinnat')
+      .and('not.contain', 'Tee Heikin tehtävät');
+
+    //suodatus medium
+    cy.get('.filter-btn[data-priority="medium"]').click();
+    cy.get('#task-list')
+      .should('contain', 'Tee Heikin tehtävät')
+      .and('not.contain', 'Siivoa vessa')
+      .and('not.contain', 'Tee kurssivalinnat');
+
+    //suodatuksen poisto eli all
+    cy.get('.filter-btn[data-priority="all"]').click();
+    cy.get('#task-list')
+      .should('contain', 'Siivoa vessa')
+      .and('contain', 'Tee Heikin tehtävät')
+      .and('contain', 'Tee kurssivalinnat');
+  });
+  it('näyttää tyhjän suodatustilan viestin jos valitulla prioriteetilla ei ole tehtäviä', () => {
+    cy.get('#topic').type('Siivoa vessa');
+    cy.get('#priority').select('low');
+    cy.get('#save-btn').click();
+
+    cy.get('.filter-btn[data-priority="high"]').click();
+
+    cy.get('#empty-state')
+      .should('be.visible')
+      .and('contain', 'No high priority tasks found.');
+  });
 });
