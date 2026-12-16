@@ -30,9 +30,9 @@ jobs:
         run: npm ci
 
       - name: Run Cypress E2E tests
-        uses: cypress-io/github-action@v6
-        with:
-          working-directory: tehtava_9
-          start: npm start
-          wait-on: 'http://localhost:5173'
-          spec: '**/todo.cy.js'
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          npx wait-on http://localhost:5173
+          npx cypress run --spec "**/todo.cy.js"
+          kill $SERVER_PID || true
